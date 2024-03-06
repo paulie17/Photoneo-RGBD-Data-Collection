@@ -7,22 +7,16 @@
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 
-int main(int argc, char *argv[]) {
-
-
-    using namespace externalCamera;
-    initializeIDS();
-
-    std::string dataFolderPath = "/root/data";
+bool createNewSceneFolder(const std::string& baseFolderPath) {
+    std::string dataFolderPath = baseFolderPath;
     
     // Check if "data" folder exists, and create it if not
     if (!fs::exists(dataFolderPath)) {
-        if (fs::create_directory(dataFolderPath)) {
-            std::cout << "Created 'data' folder." << std::endl;
-        } else {
+        if (!fs::create_directory(dataFolderPath)) {
             std::cerr << "Failed to create 'data' folder." << std::endl;
-            return 1;
+            return false;
         }
+        std::cout << "Created 'data' folder." << std::endl;
     }
     
     int maxSceneNumber = -1;
@@ -41,26 +35,34 @@ int main(int argc, char *argv[]) {
     std::string newSceneFolderName = "scene_" + std::to_string(newSceneNumber);
     std::string newSceneFolderPath = dataFolderPath + "/" + newSceneFolderName;
     
-    if (fs::create_directory(newSceneFolderPath)) {
-        std::cout << "Created '" << newSceneFolderName << "' folder." << std::endl;
-    } else {
+    if (!fs::create_directory(newSceneFolderPath)) {
         std::cerr << "Failed to create '" << newSceneFolderName << "' folder." << std::endl;
-        return 1;
+        return false;
     }
+    std::cout << "Created '" << newSceneFolderName << "' folder." << std::endl;
     
     // Create subdirectories inside the new scene folder
     std::vector<std::string> subdirectories = {"rgb", "depth", "normals", "pointclouds"};
     
     for (const auto& subdir : subdirectories) {
         std::string subdirectoryPath = newSceneFolderPath + "/" + subdir;
-        if (fs::create_directory(subdirectoryPath)) {
-            std::cout << "Created '" << subdir << "' subfolder." << std::endl;
-        } else {
+        if (!fs::create_directory(subdirectoryPath)) {
             std::cerr << "Failed to create '" << subdir << "' subfolder." << std::endl;
-            return 1;
+            return false;
         }
+        std::cout << "Created '" << subdir << "' subfolder." << std::endl;
     }
+    
+    return true;
+}
 
+int main(int argc, char *argv[]) {
+
+
+    using namespace externalCamera;
+    initializeIDS();
+
+    std::string dataFolderPath = "/root/data";
 
     pho::api::PhoXiFactory factory;
 
@@ -84,13 +86,15 @@ int main(int argc, char *argv[]) {
                 "Please select which action would you like to perform:",
                 {
                         {1, "Interactive data collection"},
-                        {2, "Automatic data collection"}
+                        {2, "Automatic data collection"},
+                        {3, "Interactive Calibration"}
                 });
     };
 
     switch (selectAction()) {
             case 1:
                 try {
+                    createNewSceneFolder(dataFolderPath);
                     DataCollectionInteractive(factory, projectFolderPath, newSceneFolderPath);
                 }
                 catch (std::runtime_error& e) {
@@ -100,15 +104,22 @@ int main(int argc, char *argv[]) {
                 break;
             case 2:
                 try {
+                    createNewSceneFolder(dataFolderPath);
                     DataCollectionAutomatic(factory, projectFolderPath, newSceneFolderPath);
                 }
                 catch (std::runtime_error& e) {
                     std::cout << "Error occured: " << std::endl;
                     std::cout << "\t" << e.what() << std::endl;;
                 }
+                break;
+            case 3:
+                try {
+                    calibrateInteractive(factory, projectFolderPath);;
+                }
+                catch (std::runtime_error& e) {
+                    std::cout << "Error occured: " << std::endl;
+                    std::cout << "\t" << e.what() << std::endl;;
+                }
             }
-
-
-    
     return 0;
 }

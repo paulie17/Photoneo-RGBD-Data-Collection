@@ -174,6 +174,16 @@ namespace externalCamera {
         cv::imwrite(filenamedepth, depth);
     }
 
+    void printProfilesList(const std::vector<pho::api::PhoXiProfileDescriptor> &ProfilesList) {
+    std::cout << std::boolalpha << true;
+    for (const pho::api::PhoXiProfileDescriptor &profile : ProfilesList)
+    {
+        std::cout << "Profile: " << std::endl;
+        std::cout << "  Name: "<< profile.Name << std::endl;
+        std::cout << "  Is factory profile: " << profile.IsFactory << std::endl;
+    }
+}
+
     void saveRGB(   pho::api::PFrame frame,
                     const std::string& currentScenePath,
                     int posecount){
@@ -383,8 +393,9 @@ namespace externalCamera {
             frame->TextureRGB = colorPointCloudTexture(frame, extImage, calibration);
 
             cv::Mat bw_texture;
-
+            autoContrastStretching(frame->Texture,0.0,200.0);
             ConvertMat2DToOpenCVMat(frame->Texture, bw_texture);
+
 
             if(charuco_marker_pose_estimation(bw_texture,CalibrationSettings,currentScenePath,i)){
                 std::cout << "The Charuco marker board has been correctly detected!" << std::endl;

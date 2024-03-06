@@ -223,10 +223,10 @@ pho::api::Texture32f ExternalCamera::getCalibrationImage()
     cv::cvtColor(colorIDS, gray, cv::COLOR_BGR2GRAY);
     cvImage = gray;
 
-    cv::imshow("color", cvImage);
-    cv::imwrite("color.png", cvImage);
+    // cv::imshow("color", cvImage);
+    // cv::imwrite("color.png", cvImage);
 
-    cv::waitKey(0);
+    // cv::waitKey(0);
     
     pho::api::ConvertOpenCVMatToMat2D(cvImage, image);
     return image;
@@ -262,8 +262,6 @@ cv::Mat ExternalCamera::getColorImage()
         printf("IDS_uEye: failed capturing an image, error %d: %s\n", nReturn, pErr);
 
     }
-    // Convert to Texture32f
-
 
     return colorIDS;
 };

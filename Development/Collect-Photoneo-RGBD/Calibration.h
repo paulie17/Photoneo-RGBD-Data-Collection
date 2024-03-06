@@ -6,7 +6,6 @@
 
 #define PHO_IGNORE_CV_VERSION_RESTRICTION
 #define PHOXI_OPENCV_SUPPORT
-#define PHOXI_PCL_SUPPORT
 #define OPENCV_TRAITS_ENABLE_DEPRECATED
 
 namespace externalCamera {
@@ -90,6 +89,8 @@ void calibrateFromFiles(
         const std::string& projectFolderPath,
         int argc,
         char* argv[]);
+
+void autoContrastStretching(pho::api::Texture32f& texture, float minOutput, float maxOutput);
 
 /**
  * Interactively get frames / images from a connected scanner and external

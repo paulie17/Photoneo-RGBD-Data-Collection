@@ -4,6 +4,7 @@
 #include <iostream>
 #include <iterator>
 #include <opencv2/core.hpp>
+#include <opencv2/opencv.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <regex>
 #include <PhoXiOpenCVSupport.h>
@@ -250,6 +251,31 @@ void calibrateFromFiles(
     device->Disconnect(true);
 }
 
+void autoContrastStretching(pho::api::Texture32f& texture, float minOutput, float maxOutput) {
+        float minInput = std::numeric_limits<float>::max();
+        float maxInput = std::numeric_limits<float>::lowest();
+
+        // Find min and max intensity values in the texture
+        for (int i = 0; i < texture.Size.Height; ++i) {
+            for (int j = 0; j < texture.Size.Width; ++j) {
+                float intensity = texture.At(i, j);
+                if (intensity < minInput) minInput = intensity;
+                if (intensity > maxInput) maxInput = intensity;
+            }
+        }
+        std::cout << minInput ;
+        std::cout << maxInput ;
+
+        // Apply contrast stretching using found min and max
+        for (int i = 0; i < texture.Size.Height; ++i) {
+            for (int j = 0; j < texture.Size.Width; ++j) {
+                float& intensity = texture.At(i, j);
+                intensity = ((intensity - minInput) / (maxInput - minInput)) * (maxOutput - minOutput) + minOutput;
+                intensity = std::max(minOutput, std::min(intensity, maxOutput));
+            }
+        }
+    }
+
 /**
  * Interactively get frames / images from a connected scanner and external
  * camera and perform calibration on them.
@@ -263,6 +289,7 @@ void calibrateInteractive(
     auto extCamera = ExternalCamera();
 
     std::vector<pho::api::Texture32f> frames;
+    pho::api::Texture32f frame;
     std::vector<pho::api::Texture32f> images;
 
     auto shouldContinue = []() {
@@ -274,7 +301,21 @@ void calibrateInteractive(
 
     while (shouldContinue()) {
         // Get one frame from scanner and image from external camera
-        frames.push_back(triggerScanAndGetFrame(device)->Texture);
+
+        frame = triggerScanAndGetFrame(device)->Texture;
+        autoContrastStretching(frame,0.0,200.0);
+
+        frames.push_back(frame);
+        
+        // cv::Mat bw_texture;
+
+        // ConvertMat2DToOpenCVMat(frame, bw_texture);
+        // bw_texture.convertTo(bw_texture, CV_8UC1);
+        // cv::imshow("frame.",bw_texture);
+        // //Wait for a key press and then close the window
+        // cv::waitKey(0);
+        // cv::destroyWindow("frame.");
+
         images.push_back(extCamera.getCalibrationImage());
     }
 
