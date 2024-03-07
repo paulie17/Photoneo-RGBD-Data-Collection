@@ -7,14 +7,13 @@
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 
-bool createNewSceneFolder(const std::string& baseFolderPath) {
+std::string createNewSceneFolder(const std::string& baseFolderPath) {
     std::string dataFolderPath = baseFolderPath;
     
     // Check if "data" folder exists, and create it if not
     if (!fs::exists(dataFolderPath)) {
         if (!fs::create_directory(dataFolderPath)) {
             std::cerr << "Failed to create 'data' folder." << std::endl;
-            return false;
         }
         std::cout << "Created 'data' folder." << std::endl;
     }
@@ -37,23 +36,21 @@ bool createNewSceneFolder(const std::string& baseFolderPath) {
     
     if (!fs::create_directory(newSceneFolderPath)) {
         std::cerr << "Failed to create '" << newSceneFolderName << "' folder." << std::endl;
-        return false;
     }
     std::cout << "Created '" << newSceneFolderName << "' folder." << std::endl;
     
     // Create subdirectories inside the new scene folder
-    std::vector<std::string> subdirectories = {"rgb", "depth", "normals", "pointclouds"};
+    std::vector<std::string> subdirectories = {"rgb", "depth"};
     
     for (const auto& subdir : subdirectories) {
         std::string subdirectoryPath = newSceneFolderPath + "/" + subdir;
         if (!fs::create_directory(subdirectoryPath)) {
             std::cerr << "Failed to create '" << subdir << "' subfolder." << std::endl;
-            return false;
         }
         std::cout << "Created '" << subdir << "' subfolder." << std::endl;
     }
     
-    return true;
+    return newSceneFolderPath;
 }
 
 int main(int argc, char *argv[]) {
@@ -94,7 +91,7 @@ int main(int argc, char *argv[]) {
     switch (selectAction()) {
             case 1:
                 try {
-                    createNewSceneFolder(dataFolderPath);
+                    std::string newSceneFolderPath = createNewSceneFolder(dataFolderPath);
                     DataCollectionInteractive(factory, projectFolderPath, newSceneFolderPath);
                 }
                 catch (std::runtime_error& e) {
@@ -104,7 +101,7 @@ int main(int argc, char *argv[]) {
                 break;
             case 2:
                 try {
-                    createNewSceneFolder(dataFolderPath);
+                    std::string newSceneFolderPath = createNewSceneFolder(dataFolderPath);
                     DataCollectionAutomatic(factory, projectFolderPath, newSceneFolderPath);
                 }
                 catch (std::runtime_error& e) {

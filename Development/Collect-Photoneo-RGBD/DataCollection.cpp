@@ -140,9 +140,87 @@ namespace externalCamera {
                 myfile << emitter.c_str() << endl;
                 myfile.close();
 
-                std::ifstream src("camera_info.yaml", std::ios::binary);
-                std::ofstream dst(currentScenePath + "/camera_info.yaml", std::ios::binary);
-                dst << src.rdbuf();
+                // Check if the file already exists
+                std::string filePath = currentScenePath + "/camera_info.yaml";
+                if (!fs::exists(filePath)) {
+                    // Your code to construct and write the YAML file goes here
+                    // Construct YAML file for calibration data
+                    YAML::Emitter out;
+                    out << YAML::BeginMap;
+
+                    // Camera matrix
+                    out << YAML::Key << "camera_matrix" << YAML::Value;
+                    out << YAML::BeginMap;
+                    out << YAML::Key << "cols" << YAML::Value << 3;
+                    out << YAML::Key << "rows" << YAML::Value << 3;
+                    out << YAML::Key << "data" << YAML::Value << YAML::Flow;
+                    out << YAML::BeginSeq;
+                    for (int i = 0; i < 3; ++i) {
+                        for (int j = 0; j < 3; ++j) {
+                            out << CalibrationSettings.CameraMatrix[i][j];
+                        }
+                    }
+                    out << YAML::EndSeq;
+                    out << YAML::EndMap;
+
+                    // Distortion coefficients
+                    out << YAML::Key << "distortion_coefficients" << YAML::Value;
+                    out << YAML::BeginMap;
+                    out << YAML::Key << "cols" << YAML::Value << 5;
+                    out << YAML::Key << "rows" << YAML::Value << 1;
+                    out << YAML::Key << "data" << YAML::Value << YAML::Flow;
+                    out << YAML::BeginSeq;
+                    for (double coeff : CalibrationSettings.DistortionCoefficients) {
+                        out << coeff;
+                    }
+                    out << YAML::EndSeq;
+                    out << YAML::EndMap;
+
+                    // Distortion model
+                    out << YAML::Key << "distortion_model" << YAML::Value << "plumb_bob";
+
+                    // Image size
+                    out << YAML::Key << "image_height" << YAML::Value << bw.rows;
+                    out << YAML::Key << "image_width" << YAML::Value << bw.cols;
+
+                    // Projection matrix (assuming it's similar to camera matrix for this example)
+                    out << YAML::Key << "projection_matrix" << YAML::Value;
+                    out << YAML::BeginMap;
+                    out << YAML::Key << "cols" << YAML::Value << 4;
+                    out << YAML::Key << "rows" << YAML::Value << 3;
+                    out << YAML::Key << "data" << YAML::Value << YAML::Flow;
+                    out << YAML::BeginSeq << CalibrationSettings.CameraMatrix[0][0]
+                        << 0.0 
+                        << CalibrationSettings.CameraMatrix[0][2] 
+                        << 0.0
+                        << 0.0 
+                        << CalibrationSettings.CameraMatrix[1][1] 
+                        << CalibrationSettings.CameraMatrix[1][2] << 0.0
+                        << 0.0 << 0.0 << 1.0 << 0.0;
+                    out << YAML::EndSeq;
+                    out << YAML::EndMap;
+
+                    // Rectification matrix (identity for this example)
+                    out << YAML::Key << "rectification_matrix" << YAML::Value;
+                    out << YAML::BeginMap;
+                    out << YAML::Key << "cols" << YAML::Value << 3;
+                    out << YAML::Key << "rows" << YAML::Value << 3;
+                    out << YAML::Key << "data" << YAML::Value << YAML::Flow;
+                    out << YAML::BeginSeq << 1.0 << 0.0 << 0.0
+                        << 0.0 << 1.0 << 0.0
+                        << 0.0 << 0.0 << 1.0;
+                    out << YAML::EndSeq;
+                    out << YAML::EndMap;
+
+                    out << YAML::EndMap;
+
+                    // Write to file
+                    std::ofstream fout(filePath);
+                    fout << out.c_str();
+
+                }
+
+
 
                 return true;
             } else {
@@ -164,6 +242,25 @@ namespace externalCamera {
 
         // Depth Map capture from Photoneo
         ConvertMat2DToOpenCVMat(frame->DepthMap, depth);
+
+        double dNaN = std::numeric_limits<double>::quiet_NaN();
+        depth.setTo(dNaN, depth == 0);
+
+        depth.convertTo(depth, CV_16UC1);
+
+        sprintf(filenamedepth, "%s/depth/%06d.png", currentScenePath.c_str(), posecount);
+        cv::imwrite(filenamedepth, depth);
+    }
+
+    void save_aligned_Depth( pho::api::DepthMap32f frame,
+                            const std::string& currentScenePath,
+                            int posecount){
+        
+        cv::Mat depth;
+        char filenamedepth[2048];
+
+        // Depth Map capture from Photoneo
+        ConvertMat2DToOpenCVMat(frame, depth);
 
         double dNaN = std::numeric_limits<double>::quiet_NaN();
         depth.setTo(dNaN, depth == 0);
@@ -196,6 +293,20 @@ namespace externalCamera {
         cv::Mat image8;
 
         color.convertTo(image8, CV_8U);
+
+        sprintf(filenamergb, "%s/rgb/%06d.png", currentScenePath.c_str(), posecount);
+        cv::imwrite(filenamergb, image8);
+
+    }
+
+    void save_external_RGB(     cv::Mat frame,
+                                const std::string& currentScenePath,
+                                int posecount){
+        char filenamergb[2048];
+
+        cv::Mat image8;
+
+        frame.convertTo(image8, CV_8U);
 
         sprintf(filenamergb, "%s/rgb/%06d.png", currentScenePath.c_str(), posecount);
         cv::imwrite(filenamergb, image8);
@@ -267,14 +378,11 @@ namespace externalCamera {
             auto frame = triggerScanAndGetFrame(device);
             auto extImage = extCamera.getColorImage();
 
-            // Add the calculated color texture
-            frame->TextureRGB = colorPointCloudTexture(frame, extImage, calibration);
-
             cv::Mat bw_texture;
 
-            ConvertMat2DToOpenCVMat(frame->Texture, bw_texture);
+            cv::cvtColor(extImage, bw_texture, cv::COLOR_BGR2GRAY);
 
-            if(charuco_marker_pose_estimation(bw_texture,CalibrationSettings,currentScenePath,capture_id)){
+            if(charuco_marker_pose_estimation(bw_texture,calibration.CalibrationSettings,currentScenePath,capture_id)){
                 std::cout << "The Charuco marker board has been correctly detected!" << std::endl;
                 
                 cv::imshow("Marker board pose on current frame.",bw_texture);
@@ -284,13 +392,10 @@ namespace externalCamera {
 
                 std::cout << "Saving collected data..." << std::endl;
 
-                saveDepth(frame,currentScenePath,capture_id);
-                saveRGB(frame,currentScenePath,capture_id);
-                saveNormalMap(frame,currentScenePath,capture_id);
+                auto depthMap = getDepthMap(device, calibration);
+                save_external_RGB(extImage,currentScenePath,i);
 
-                sprintf(filenamepcd, "%s/pointclouds/%06d.ply", currentScenePath.c_str(), capture_id);
-
-                saveColorPointCloud(filenamepcd, frame);
+                save_aligned_Depth(depthMap,currentScenePath,i);
 
                 std::cout << "Done!" << std::endl;
                 capture_id++;
@@ -389,15 +494,11 @@ namespace externalCamera {
             auto frame = triggerScanAndGetFrame(device);
             auto extImage = extCamera.getColorImage();
 
-            // Add the calculated color texture
-            frame->TextureRGB = colorPointCloudTexture(frame, extImage, calibration);
-
             cv::Mat bw_texture;
-            autoContrastStretching(frame->Texture,0.0,200.0);
-            ConvertMat2DToOpenCVMat(frame->Texture, bw_texture);
 
+            cv::cvtColor(extImage, bw_texture, cv::COLOR_BGR2GRAY);
 
-            if(charuco_marker_pose_estimation(bw_texture,CalibrationSettings,currentScenePath,i)){
+            if(charuco_marker_pose_estimation(bw_texture,calibration.CalibrationSettings,currentScenePath,i)){
                 std::cout << "The Charuco marker board has been correctly detected!" << std::endl;
                 
                 cv::imshow("Marker board pose on current frame.",bw_texture);
@@ -407,13 +508,10 @@ namespace externalCamera {
 
                 std::cout << "Saving collected data..." << std::endl;
 
-                saveDepth(frame,currentScenePath,i);
-                saveRGB(frame,currentScenePath,i);
-                saveNormalMap(frame,currentScenePath,i);
+                auto depthMap = getDepthMap(device, calibration);
+                save_external_RGB(extImage,currentScenePath,i);
 
-                sprintf(filenamepcd, "%s/pointclouds/%06d.ply", currentScenePath.c_str(), i);
-
-                saveColorPointCloud(filenamepcd, frame);
+                save_aligned_Depth(depthMap,currentScenePath,i);
 
                 std::cout << "Done!" << std::endl;
 

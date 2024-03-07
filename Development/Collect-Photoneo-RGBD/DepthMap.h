@@ -9,6 +9,10 @@
 
 namespace externalCamera {
 
+pho::api::DepthMap32f getDepthMap(
+        pho::api::PPhoXi device,
+        const pho::api::AdditionalCameraCalibration& calibration); 
+
 /**
  * Calculate and save the depth map from the viewpoint of the external camera
  * from a frame (a praw file) specified on the commandline.

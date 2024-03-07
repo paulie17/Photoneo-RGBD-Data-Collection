@@ -9,7 +9,7 @@
 #include <PhoXiOpenCVSupport.h>
 #include "Calibration.h"
 #include "ExternalCamera.h"
-#include "ColorPointCloud.h"
+#include "DepthMap.h"
 #include "FileCamera.h"
 #include "Scanner.h"
 #include "Util.h"
