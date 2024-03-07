@@ -4,8 +4,6 @@ This repository contains an application that allows to capture RGBD data with a 
 For each capture the application will save:
 - an RGB image
 - a depth map
-- a normal map
-- a point cloud.
 - the camera pose.
 
 The application can be executed in two modalities:
@@ -70,14 +68,6 @@ Tested on Ubuntu 20.04 with NVIDIA driver version 530 using a Photoneo MotionCam
                 000000.png
                 000001.png
                   ...
-              normals/
-                000000.png
-                000001.png
-                  ...
-              pointclouds/
-                000000.ply
-                000001.ply
-                  ...
               camera_info.yaml
               pose_data.yaml
             scene_1/
@@ -88,14 +78,6 @@ Tested on Ubuntu 20.04 with NVIDIA driver version 530 using a Photoneo MotionCam
               depth/
                 000000.png
                 000001.png
-                  ...
-              normals/
-                000000.png
-                000001.png
-                  ...
-              pointclouds/
-                000000.ply
-                000001.ply
                   ...
               camera_info.yaml
               pose_data.yaml
