@@ -13,6 +13,7 @@ services:
     volumes:
       - /dev/ximc/000042A6:/dev/ximc/000042A6
       - ./Development/data:/root/data
+      - ./Development/Collect-Photoneo-RGBD:/Collect-Photoneo-RGBD
       - /var/run:/var/run
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - /etc/localtime:/etc/localtime:ro

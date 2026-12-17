@@ -382,6 +382,11 @@ namespace externalCamera {
 
             cv::cvtColor(extImage, bw_texture, cv::COLOR_BGR2GRAY);
 
+            cv::imshow("Current frame",bw_texture);
+            cv::waitKey(0);
+            cv::destroyWindow("Current frame.");
+
+
             if(charuco_marker_pose_estimation(bw_texture,calibration.CalibrationSettings,currentScenePath,capture_id)){
                 std::cout << "The Charuco marker board has been correctly detected!" << std::endl;
                 
@@ -393,9 +398,9 @@ namespace externalCamera {
                 std::cout << "Saving collected data..." << std::endl;
 
                 auto depthMap = getDepthMap(device, calibration);
-                save_external_RGB(extImage,currentScenePath,i);
+                save_external_RGB(extImage,currentScenePath,capture_id);
 
-                save_aligned_Depth(depthMap,currentScenePath,i);
+                save_aligned_Depth(depthMap,currentScenePath,capture_id);
 
                 std::cout << "Done!" << std::endl;
                 capture_id++;
@@ -497,6 +502,10 @@ namespace externalCamera {
             cv::Mat bw_texture;
 
             cv::cvtColor(extImage, bw_texture, cv::COLOR_BGR2GRAY);
+
+            cv::imshow("Current frame",extImage);
+            cv::waitKey(0);
+            cv::destroyWindow("Current frame");
 
             if(charuco_marker_pose_estimation(bw_texture,calibration.CalibrationSettings,currentScenePath,i)){
                 std::cout << "The Charuco marker board has been correctly detected!" << std::endl;

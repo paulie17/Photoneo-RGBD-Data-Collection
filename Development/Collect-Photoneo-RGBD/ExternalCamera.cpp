@@ -131,7 +131,7 @@ void initializeIDS(){
         is_SetAutoParameter (hCam, IS_SET_ENABLE_AUTO_SENSOR_WHITEBALANCE,&enable,0);
 
 
-        double parameter = 40.;
+        double parameter = 30.;
 	    int error = is_Exposure(hCam, IS_EXPOSURE_CMD_SET_EXPOSURE, (void*)&parameter, sizeof(parameter));
         double factor = 0.5;
 	    INT Color = is_SetColorCorrection(hCam, IS_CCOR_ENABLE_NORMAL, &factor);

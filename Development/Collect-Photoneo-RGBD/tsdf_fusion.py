@@ -76,7 +76,7 @@ for pose_index, pose_info in poses_data.items():
     print(M)
     color = open3d.io.read_image(color_path)
     depth = open3d.io.read_image(depth_path)
-    rgbd = open3d.geometry.RGBDImage.create_from_color_and_depth(color, depth, depth_trunc=1.0, convert_rgb_to_intensity=False)
+    rgbd = open3d.geometry.RGBDImage.create_from_color_and_depth(color, depth, depth_trunc=0.8, convert_rgb_to_intensity=False)
     
     volume.integrate(rgbd, cam.intrinsic, np.linalg.inv(M))
     print(f"Processed pose {pose_index}")

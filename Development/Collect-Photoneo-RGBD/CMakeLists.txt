@@ -27,7 +27,7 @@ set(Files
     ${PhotoneoDataCollection_SOURCE_DIR}/Util.cpp
     ${PhotoneoDataCollection_SOURCE_DIR}/DataCollection.cpp
     ${PhotoneoDataCollection_SOURCE_DIR}/main.cpp
-    ${PhotoneoDataCollection_SOURCE_DIR}/ReadMe.txt
+    # ${PhotoneoDataCollection_SOURCE_DIR}/ReadMe.txt
 )
 
 add_executable (PhotoneoDataCollection 
